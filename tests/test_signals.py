@@ -39,8 +39,10 @@ class SignalTests(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.home = Path(tmp.name)
-        self.enterContext(patch.dict(os.environ, {"HOME": str(self.home)}))
-        self.enterContext(patch.object(shelf, "HOME", self.home / ".local/share" / shelf.HOME.name))
+        data_dir = self.home / ".local/share"
+        self.enterContext(patch.dict(os.environ, {"HOME": str(self.home), "USERPROFILE": str(self.home),
+                                                  "LOCALAPPDATA": str(data_dir)}))
+        self.enterContext(patch.object(shelf, "HOME", data_dir / shelf.HOME.name))
         shelf.HOME.mkdir(parents=True)
         (shelf.HOME / "desk.json").write_text(
             json.dumps(
@@ -249,7 +251,14 @@ class SignalTests(unittest.TestCase):
         self.assertEqual("body", json.loads(stream.getvalue())["article"]["value"])
 
     def test_register_run_and_remove_in_disposable_home(self):
-        with patch.object(sys, "platform", "darwin"):
+        windows = os.name == "nt"
+        # This test also runs on a new user's computer. Do not touch the real registry.
+        if windows:
+            import win_support
+
+            self.enterContext(patch.object(win_support, "registration",
+                                          side_effect=lambda host, path, op: op != "remove" and path.is_file()))
+        with patch.object(sys, "platform", "win32" if windows else "darwin"):
             self.assertFalse(connector.configure("status")["registered"])
             self.assertTrue(connector.configure("install")["current"])
             self.assertTrue(connector.configure("install")["registered"])
@@ -259,13 +268,18 @@ class SignalTests(unittest.TestCase):
                 / "Library/Application Support/Google/Chrome/NativeMessagingHosts"
                 / (signals.HOST + ".json")
             )
-            spec = json.loads(registration.read_text())
+            if windows:
+                registration = folder / (signals.HOST + ".json")
+            spec = json.loads(registration.read_text(encoding="utf-8"))
             self.assertEqual([signals.ORIGIN], spec["allowed_origins"])
-            self.assertEqual(0o700, (folder / "native-host").stat().st_mode & 0o777)
+            if windows:
+                self.assertEqual(connector.ROOT / "extension/native-host.cmd", Path(spec["path"]))
+            else:
+                self.assertEqual(0o700, (folder / "native-host").stat().st_mode & 0o777)
 
             def invoke(data):
                 proc = subprocess.run(
-                    [spec["path"], signals.ORIGIN],
+                    ([os.environ["COMSPEC"], "/d", "/c"] if windows else []) + [spec["path"], signals.ORIGIN],
                     input=frame(data),
                     capture_output=True,
                     timeout=8,
@@ -277,12 +291,12 @@ class SignalTests(unittest.TestCase):
             self.assertEqual(self.start["aliases"], invoke(ASK)["aliases"])
             self.assertTrue(invoke(self.data)["ok"])
             self.assertEqual("in", self.read()["account"]["value"])
-            original = registration.read_text()
+            original = registration.read_text(encoding="utf-8")
             registration.write_text("{}")
             with self.assertRaises(ValueError):
                 connector.configure("install")
             self.assertEqual("{}", registration.read_text())
-            registration.write_text(original)
+            registration.write_text(original, encoding="utf-8")
             self.assertFalse(connector.configure("remove")["registered"])
             self.assertFalse(registration.exists())
             self.assertFalse((folder / "native-host").exists())

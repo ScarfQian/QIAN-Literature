@@ -1,11 +1,19 @@
 # QIAN Literature
 
-**文献联合检索、引文追踪与本机阅读工作台** · V0.7.1
+**文献联合检索、引文追踪与本机阅读工作台** · V0.8.0
 
 日期：2026-12-29  
 创建人：**[ScarfQian](https://github.com/ScarfQian)** · [MIT License](LICENSE)
 
-在同一个页面查论文、比较来源、读本机 PDF、做笔记和导出题录。可以独立运行，也可作为 Codex Skill 使用。界面为中文，首版安装与浏览器功能面向 macOS。
+支持 **Windows 与 macOS**。在一个中文界面里查论文、核对引文、读本机 PDF、记笔记和导出题录。可以独立运行，也可以接入 Codex。
+
+## 交给 Codex 安装
+
+把下面这句话复制到这台电脑上的 Codex。它可以按[安装指引](AGENTS.md)识别系统、下载稳定版、安装依赖、配置 Skill 并自测。需要授予本机写入或联网权限时，按实际提示确认。
+
+> 请帮我在这台电脑上安装 https://github.com/ScarfQian/QIAN-Literature 的最新正式版，按仓库 AGENTS.md 配好 Codex Skill 并自检。保留我的已有设置。
+
+安装完成后可以直接问“帮我查一下城市绿地与健康的研究”，或显式使用 `$qian-literature`。只需工作台也可以[自己安装](#install)。
 
 | 要做的事 | 从哪里开始 |
 | --- | --- |
@@ -15,16 +23,18 @@
 | 导入其他平台题录 | 选择来源，导入 RIS 或 BibTeX。Google Scholar、知网、万方提供网站入口，需在相应网站实际检索 |
 | 查看机构权限 | 在「账号与访问」选择浏览器。可选 Chrome 扩展只识别 ScienceDirect 正常页面显示的状态 |
 
+<a id="install"></a>
+
 ## 1　安装和启动
 
-准备 macOS、[uv](https://docs.astral.sh/uv/getting-started/installation/) 或 Python 3.12。初次安装需要联网获取 [固定版本依赖](requirements.txt)。将源码解压到可长期保留、可写的文件夹。检查下载来源后，在终端进入该目录。
+下载[最新正式版](https://github.com/ScarfQian/QIAN-Literature/releases/latest)中的 `QIAN-Literature-X.Y.Z.zip`，解压到可长期保留、可写的目录。准备 [uv](https://docs.astral.sh/uv/getting-started/installation/) 或 [Python 3.12](https://www.python.org/downloads/)。首次安装需要联网下载[固定版本依赖](requirements.txt)。
 
-```sh
-zsh 安装文献工作台.command
-zsh 打开文献工作台.command
-```
+| 系统 | 首次安装 | 日常打开 |
+| --- | --- | --- |
+| Windows 原生 PowerShell | `.\install.cmd` | `.\start.cmd` |
+| macOS 终端 | `zsh 安装文献工作台.command` | `zsh 打开文献工作台.command` |
 
-也可以在访达中双击以上文件。安装脚本只建立当前目录的 Python 环境并运行自测。工作台启动后在默认浏览器打开 [本机文献工作台](http://127.0.0.1:8770/)。使用时保留终端窗口，空闲 30 分钟后服务会退出。重新运行启动器即可继续。
+在解压目录运行命令，也可以双击相应文件。Windows 使用 CMD 启动器，不需要更改 PowerShell 的执行策略。安装程序在当前目录建立虚拟环境并自测。启动后会在默认浏览器打开[本机文献工作台](http://127.0.0.1:8770/)。保留终端窗口，服务空闲 30 分钟后退出，重新打开即可继续。无需管理员权限、WSL 或其他看板。
 
 首次试用可以输入 `urban green space and health`，选择「只查公开库」并点「检索」。查看每个来源的返回状态，按需要从标题或 DOI 回到原始出版页。打开工作台无需 Codex、浏览器扩展或其他看板。
 
@@ -36,7 +46,7 @@ zsh 打开文献工作台.command
 
 ## 3　可选的本机设置
 
-工作台默认使用 `~/.local/share/qian-literature/`。以下文件均由使用者在自己电脑上管理，不需要把个人配置放进源码目录。
+Windows 使用 `%LOCALAPPDATA%\qian-literature`，macOS 使用 `~/.local/share/qian-literature/`。以下文件均由使用者在自己电脑上管理，不需要把个人配置放进源码目录。
 
 | 文件 | 用途 |
 | --- | --- |
@@ -52,35 +62,36 @@ zsh 打开文献工作台.command
 ## 4　可选的 Chrome 自动识别
 
 1. 在 `desk.json` 的 `institution_aliases` 填写出版社页面可能显示的本校中英文名称。只添加自己确认的别名。
-2. 在解压目录执行 `.venv/bin/python -B skills/qian-literature/scripts/connector.py install`。本机程序只接受这个扩展标识的消息，处理完即退出。
+2. 在解压目录执行下文的扩展登记命令。Windows 仅登记当前用户的 Google Chrome 本机接收程序。本机程序只接受这个扩展标识的消息，处理完即退出。
 3. 核对扩展 [manifest](extension/chrome/manifest.json) 和源码后，在 Chrome 的 `chrome://extensions` 选择「加载已解压的扩展程序」，选择上一步输出的 `directory` 目录。此功能需开发者模式，可按需选择是否启用。
 4. 用该 Chrome 配置正常打开或刷新 ScienceDirect。回到「账号与访问」查看观察时间和机构标识。需要验证或登录时由本人完成。记录只保留最近的判断，单篇记录只匹配同一 DOI。开放获取、PDF 按钮和机构登录入口都不能证明订阅授权。
-5. 切换网络后刷新论文页。浏览器未报告网络变化时点「我已切网」再刷新。扩展不读取 Cookie 或密码，不分发登录信息。可清除自动记录。卸载时在 Chrome 中移除扩展，再运行上面的命令，将 `install` 换成 `remove`。
+5. 切换网络后刷新论文页。浏览器未报告网络变化时点「我已切网」再刷新。扩展不读取 Cookie 或密码，不分发登录信息。可清除自动记录。卸载时在 Chrome 中移除扩展，再运行下面的登记命令，将 `install` 换成 `remove`。
+
+| 系统 | 可选的 Chrome 登记命令 |
+| --- | --- |
+| Windows | `.\.venv\Scripts\python.exe -B -X utf8 skills/qian-literature/scripts/connector.py install` |
+| macOS | `.venv/bin/python -B skills/qian-literature/scripts/connector.py install` |
+
+把 `install` 改为 `status` 可核对登记，改为 `remove` 可撤销登记。安装工作台和 Skill 不会自动登记或启用扩展。不要向他人转交个人浏览器数据。
 
 ## 5　可选的 Codex Skill
 
-完成安装后，在当前源码目录执行下列命令。若目标已存在，先核实原有安装，避免覆盖。新开对话后可使用 `$qian-literature 帮我查一下城市绿地与公共健康的研究`。
+安装命令后加 `--codex`，将入口写到当前用户的 `~/.agents/skills/qian-literature/`。这一步也可以稍后执行。安装目录需要保留。可以加 `--check --codex` 检查原有安装。已有同名自定义入口会被保留。若未发现技能，可新建对话或重启 Codex。可选[接入 Zoteus](skills/qian-literature/references/zoteus.md)获取实时题录。
 
-```sh
-mkdir -p "$HOME/.codex/skills"
-target="$HOME/.codex/skills/qian-literature"
-if [ ! -e "$target" ] && [ ! -L "$target" ]; then
-  ln -s "$PWD/skills/qian-literature" "$target"
-fi
+也可以在安装目录直接运行命令。下面是同一次施引查询在两个系统中的写法。
+
+```powershell
+.\.venv\Scripts\python.exe -B -X utf8 skills/qian-literature/scripts/search.py '10.1073/pnas.0906974107' --relation citations --limit 5
 ```
 
-如已连接 Zoteus，可[联合查询实时 Zotero 题录](skills/qian-literature/references/zoteus.md)。没有相关连接时，命令行也能直接使用。
-
 ```sh
-.venv/bin/python -B skills/qian-literature/scripts/search.py 'urban green space and health' --sources openalex crossref europepmc --limit 5
 .venv/bin/python -B skills/qian-literature/scripts/search.py '10.1073/pnas.0906974107' --relation citations --limit 5
-.venv/bin/python -B skills/qian-literature/scripts/search.py '睡眠与健康' --snapshot --local-only
 ```
 
 ## 6　更新、开发与许可
 
-更新时将新版本安装到新目录。先退出旧版工作台，再打开新版。使用 Codex 符号链接的用户应核对并更新其目标。已选择 Chrome 识别的用户需从新目录再次执行 `connector.py install` 并在 Chrome 扩展管理页重新加载。切换版本时会继续使用同一用户数据目录，请单独保管自己的数据。
+更新时将新版本安装到新目录。先退出旧版工作台，再打开新版。使用 Codex 的用户加上 `--codex` 更新入口。原来通过符号链接安装的用户请先核对并保留旧入口，再自行决定是否迁移。已选择 Chrome 识别的用户需从新目录再次执行 `connector.py install` 并在 Chrome 扩展管理页重新加载。切换版本时会继续使用同一用户数据目录，请单独保管自己的数据。
 
-安装后可运行 `.venv/bin/python -B -m unittest discover -s tests`。可选扩展回归使用 Node.js、Playwright Core 1.55.0 和 Chrome，运行 `node tests/extension.cjs`。这些页面由测试本地构造，不要求登录出版社。
+安装后可使用安装命令加 `--check` 复测。可选扩展回归使用 Node.js、Playwright Core 1.55.0 和 Chrome，设置 `BROWSER_BIN` 指向本机 Chrome 程序后运行 `node tests/extension.cjs`。这些页面由测试本地构造，不要求登录出版社。
 
 项目自有代码采用 [MIT 许可](LICENSE)。依赖及各自许可见 [第三方组件说明](THIRD_PARTY.md)。欢迎提供可复现的建议，公开讨论中请使用示例题录和虚构机构，并移除本人账号、浏览记录及私人论文信息。

@@ -21,7 +21,7 @@ from merge import doi
 from search import SOURCES, combine, public_search, query_all
 from shelf import BOARD, HOME, board, export_ris, names, parse_file, shelf, set_journal
 
-VERSION = "0.7.1"
+VERSION = "0.8.0"
 WEB = Path(__file__).resolve().parent.parent / "web"
 ASSETS = {
     "/": ("index.html", "text/html"),

@@ -1,4 +1,4 @@
-"""Register the one-shot native host with Google Chrome on macOS. No browser profile access."""
+"""Register the one-shot native host with Google Chrome on macOS or Windows. No browser profile access."""
 
 import argparse
 import json
@@ -25,12 +25,19 @@ def write(path, data, mode=0o600):
 
 
 def configure(action):
-    if sys.platform != "darwin":
-        raise ValueError("目前只支持 macOS 的 Google Chrome。")
+    windows = sys.platform == "win32"
+    if not windows and sys.platform != "darwin":
+        raise ValueError("支持 Windows 和 macOS 的 Google Chrome。")
     folder = shelf.HOME / "connector"
     extension = folder / "chrome"
-    host = folder / "native-host"
-    chrome = Path.home() / "Library/Application Support/Google/Chrome/NativeMessagingHosts"
+    if windows:
+        from win_support import registration
+
+        chrome = folder
+        host = ROOT / "extension/native-host.cmd"
+    else:
+        host = folder / "native-host"
+        chrome = Path.home() / "Library/Application Support/Google/Chrome/NativeMessagingHosts"
     manifest = chrome / (signals.HOST + ".json")
     spec = dict(
         name=signals.HOST,
@@ -43,39 +50,54 @@ def configure(action):
         [sys.executable, "-E", "-s", "-B", str(Path(__file__).resolve().with_name("native.py"))]
     )
     script = "#!/bin/sh\n" + MARKER + "\nexec " + command + ' "$@"\n'
-    if any(p.is_symlink() for p in (folder, extension, manifest, host)):
+    if any(p.is_symlink() or p.is_junction() for p in (folder, extension, manifest, host)):
         raise ValueError("请检查本机接收程序路径。")
-    if manifest.exists() and json.loads(manifest.read_text()) != spec:
-        raise ValueError("已有其他程序使用此登记项，原文件未更改。")
-    if host.exists() and MARKER not in host.read_text().splitlines()[:2]:
+    present = registration(signals.HOST, manifest, "status") if windows else True
+    if manifest.exists():
+        old = json.loads(manifest.read_text(encoding="utf-8"))
+        if windows and isinstance(old, dict) and action == "install":
+            # An app update can change the path of this edition's packaged launcher.
+            previous = Path(old.get("path") or "")
+            if previous.name == host.name and previous.parent.name == "extension":
+                old["path"] = spec["path"]
+        if old != spec:
+            raise ValueError("已有其他程序使用此登记项，原文件未更改。")
+    if not windows and host.exists() and MARKER not in host.read_text(encoding="utf-8").splitlines()[:2]:
         raise ValueError("此位置已有其他程序，原文件未更改。")
     if action == "remove":
+        if windows:
+            registration(signals.HOST, manifest, "remove")
+        else:
+            host.unlink(missing_ok=True)
         manifest.unlink(missing_ok=True)
-        host.unlink(missing_ok=True)
         return {
             "registered": False,
             "info": "请在 Chrome 扩展程序页移除 QIAN 扩展。保留本机记录与扩展源文件。",
         }
-    package = {name: (ROOT / "extension/chrome" / name).read_text() for name in FILES}
+    package = {name: (ROOT / "extension/chrome" / name).read_text(encoding="utf-8") for name in FILES}
     if action == "install":
+        if windows and not (host.is_file() and (ROOT / ".venv/Scripts/python.exe").is_file()):
+            raise ValueError("请先在版本目录运行 install.cmd。")
         local = extension / "manifest.json"
         if extension.exists() and (
             not local.is_file()
-            or json.loads(local.read_text()).get("key") != json.loads(package["manifest.json"])["key"]
+            or json.loads(local.read_text(encoding="utf-8")).get("key") != json.loads(package["manifest.json"])["key"]
         ):
             raise ValueError("本机目录已有其他扩展，未覆盖。")
         for name, source in package.items():
             write(extension / name, source)
-        write(host, script, 0o700)
+        if not windows:
+            write(host, script, 0o700)
         write(manifest, json.dumps(spec, ensure_ascii=False, indent=2) + "\n")
-    registered = (
-        manifest.exists()
-        and host.is_file()
-        and host.read_text() == script
-        and bool(host.stat().st_mode & 0o100)
-    )
+        if windows:
+            present = registration(signals.HOST, manifest, "install")
+    registered = present and manifest.exists() and host.is_file()
+    if windows:
+        registered = registered and (ROOT / ".venv/Scripts/python.exe").is_file()
+    else:
+        registered = registered and host.read_text(encoding="utf-8") == script and bool(host.stat().st_mode & 0o100)
     current = all(
-        (extension / name).is_file() and (extension / name).read_text() == source
+        (extension / name).is_file() and (extension / name).read_text(encoding="utf-8") == source
         for name, source in package.items()
     )
     return dict(registered=registered, current=current, directory=str(extension), origin=signals.ORIGIN)

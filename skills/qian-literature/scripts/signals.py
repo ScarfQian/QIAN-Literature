@@ -16,7 +16,7 @@ PAPER = re.compile(r"10\.1016/[a-z0-9][-a-z0-9._()/:]{0,148}")
 
 def aliases(path):
     try:
-        settings = json.loads(path.read_text(encoding="utf-8"))
+        settings = json.loads(path.read_text(encoding="utf-8-sig"))
     except (OSError, ValueError):
         return []
     items = settings.get("institution_aliases") if isinstance(settings, dict) else None

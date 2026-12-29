@@ -3,6 +3,7 @@
 from contextlib import closing
 from datetime import datetime
 import json
+import os
 import re
 import sqlite3
 from urllib.parse import quote, unquote, urlsplit
@@ -16,8 +17,8 @@ STAGES = ("Pending Submit", "Submit", "Under Review", "Revise")
 
 def names():
     try:
-        return (HOME / "authors.txt").read_text().splitlines()
-    except OSError:
+        return (HOME / "authors.txt").read_text(encoding="utf-8-sig").splitlines()
+    except (OSError, UnicodeError):
         return []
 
 
@@ -39,7 +40,7 @@ def database():
     if not path.exists():
         path.touch(mode=0o600)
     # Older installs may have inherited group/world read bits from the shell.
-    if path.is_file() and not path.is_symlink():
+    if os.name != "nt" and path.is_file() and not path.is_symlink():
         mode = path.stat().st_mode
         if mode & 0o077:
             path.chmod(mode & 0o600)

@@ -30,6 +30,9 @@ def public_search(source, query, limit, seconds):
         "requests_ca_bundle",
         "lang",
         "lc_all",
+        "systemroot",
+        "windir",
+        "systemdrive",
     }
     env = {k: v for k, v in os.environ.items() if k.lower() in keys}
     job = dict(query=query, source=source, limit=limit)
@@ -37,9 +40,9 @@ def public_search(source, query, limit, seconds):
     with tempfile.TemporaryDirectory() as tmp:
         try:
             proc = subprocess.run(
-                [sys.executable, "-IB", str(WORKER)],
+                [sys.executable, "-IB", "-X", "utf8", str(WORKER)],
                 cwd=tmp,
-                env=dict(env, HOME=tmp),
+                env=dict(env, HOME=tmp, USERPROFILE=tmp, TMP=tmp, TEMP=tmp),
                 input=json.dumps(job),
                 capture_output=True,
                 encoding="utf-8",

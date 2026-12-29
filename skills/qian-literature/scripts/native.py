@@ -64,4 +64,11 @@ def serve(origin, incoming, outgoing):
 
 
 if __name__ == "__main__":
+    if sys.platform == "win32":
+        # Chrome frames messages with a binary length prefix, including possible CR/LF bytes.
+        import msvcrt
+        import os
+
+        for stream in (sys.stdin, sys.stdout):
+            msvcrt.setmode(stream.fileno(), os.O_BINARY)
     sys.exit(serve(sys.argv[1] if len(sys.argv) > 1 else "", sys.stdin.buffer, sys.stdout.buffer))

@@ -1,18 +1,22 @@
 """Standalone edition. Only a local, optional submission list is used."""
 
 import json
+import os
 from pathlib import Path
 
 APP = "qian-literature"
 PORT = 8770
-HOME = Path.home() / ".local/share" / APP
+HOME = (
+    Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData/Local") / APP
+    if os.name == "nt" else Path.home() / ".local/share" / APP
+)
 BOARD = HOME / "submissions.json"
 EXTRA_TERMS = {}
 EXTRA_PHRASES = {}
 
 
 def board_source(source):
-    data = json.loads(source.read_text(encoding="utf-8"))
+    data = json.loads(source.read_text(encoding="utf-8-sig"))
     if not isinstance(data, list) or not all(
         isinstance(r, dict)
         and all(isinstance(r.get(k), str) and r[k].strip() for k in ("id", "title", "status"))

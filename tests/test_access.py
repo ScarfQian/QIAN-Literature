@@ -3,6 +3,7 @@
 from contextlib import closing
 import io
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -14,6 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "skills/qian-litera
 import access
 import desk
 import shelf
+import win_support
 
 
 class AccessTests(unittest.TestCase):
@@ -60,15 +62,43 @@ class AccessTests(unittest.TestCase):
         self.call("enable", browser="safari", enabled=True)
         self.assertEqual(["safari", "firefox"], self.enabled())
 
+    def test_windows_discovery_and_open(self):
+        folder = shelf.HOME / "应用 Programs"
+        chrome = folder / "Google/Chrome/Application/chrome.exe"
+        chrome.parent.mkdir(parents=True)
+        chrome.touch()
+        with patch.object(sys, "platform", "win32"), patch.dict(os.environ, {"LOCALAPPDATA": str(folder)}, clear=True), \
+             patch.object(win_support, "app_path", return_value=None), patch.object(subprocess, "Popen") as launch:
+            self.assertEqual(["chrome"], self.enabled())
+            self.call("open", browser="chrome", kind="doi", doi="10.1234/demo")
+            self.assertEqual([str(chrome), "https://doi.org/10.1234/demo"], launch.call_args.args[0])
+            self.assertFalse(launch.call_args.kwargs.get("shell"))
+            chrome.unlink()
+            self.assertEqual([], self.enabled())
+            with self.assertRaises(ValueError):
+                self.call("open", browser="chrome", kind="site", site="wiley")
+            launch.assert_called_once()
+
+    def test_windows_utf8_settings_and_authors(self):
+        file = shelf.HOME / "desk.json"
+        file.write_text('{"institution":"示例大学"}', encoding="utf-8-sig")
+        (shelf.HOME / "authors.txt").write_text("样例作者", encoding="utf-8-sig")
+        self.assertEqual("示例大学", access.load_settings(file)["institution"])
+        self.assertEqual(["样例作者"], shelf.names())
+
     def test_migration_preserves_shelf_and_restricts_local_database(self):
         path = shelf.HOME / "reading.sqlite"
         with closing(shelf.database()) as db, db:
             db.execute("INSERT INTO reading VALUES ('saved','{}','later','personal note','2026-01-01')")
             db.execute("INSERT INTO journals VALUES ('manuscript','https://example.org/')")
-        self.assertEqual(0o600, path.stat().st_mode & 0o777)
-        path.chmod(0o644)
+        if os.name != "nt":
+            self.assertEqual(0o600, path.stat().st_mode & 0o777)
+            path.chmod(0o644)
         self.mark()
-        self.assertEqual(0o600, path.stat().st_mode & 0o777)
+        if os.name != "nt":
+            self.assertEqual(0o600, path.stat().st_mode & 0o777)
+        else:
+            self.assertTrue(os.access(path, os.W_OK))
         with closing(shelf.database()) as db:
             self.assertEqual(("personal note",), db.execute("SELECT notes FROM reading").fetchone())
             self.assertEqual(("https://example.org/",), db.execute("SELECT url FROM journals").fetchone())

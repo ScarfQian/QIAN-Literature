@@ -63,7 +63,7 @@ class SnapshotTests(unittest.TestCase):
 
     def test_no_additional_skill_or_live_database(self):
         self.assertTrue(desk.dispatch("about", {})["snapshot"])
-        with patch.dict("os.environ", {"HOME": str(self.home)}):
+        with patch.dict("os.environ", {"HOME": str(self.home), "USERPROFILE": str(self.home)}):
             result = catalog.search_snapshot("城市绿地健康", 5)
         self.assertEqual("ok", result["status"])
         self.assertEqual(["SAMPLE01"], [r["record_id"] for r in result["items"]])

@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "QIAN Literature · ScienceDirect",
   "description": "仅当访问 ScienceDirect 时，将页面显示的登录、机构和单篇访问状态记录到本机文献工作台。",
-  "version": "0.7.1",
+  "version": "0.8.0",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAy+XeUdrrpedpPiGw9X3BfL4raCSxpxlB0x+/gG17GUsLS6BlanSxzafUCnLRHm5nhky/MUMtSutZm97xbdXNyvJbg6bDU4wdbpW9ESjhhsvk4kUsy28Y86fGdsi4i92cxIA3zLmSEyjxYvmvkswplqrEX22A8Pw9eyUZ3jy3/wsstCQTbXlDFRZ/kkMqyaP9yFO9vZTotnCqg8BwVMjvD8JNI5TkOXbmkjaYtT3V62DMQP/iZ4D0k7vi138W4K8/bMxebTLNpwpnKFUHNdJC7nqAD3hzLvkwV26R6XqpSEKoPR0llrXUMnYc7bptOsX4uV3hns3QnApV7WegP1gt2QIDAQAB",
   "incognito": "not_allowed",
   "permissions": [

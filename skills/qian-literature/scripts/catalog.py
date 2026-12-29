@@ -281,15 +281,17 @@ def search_snapshot(query, limit):
     # Use the existing Python analytics installation only for the lifetime of the query.
     from merge import library
 
-    base = Path(sys.base_prefix) / "bin/python"
-    env = {k: os.environ[k] for k in ("HOME", "PATH", "LANG") if k in os.environ}
+    base = Path(sys.base_prefix) / ("python.exe" if os.name == "nt" else "bin/python")
+    allow = {"home", "path", "lang", "userprofile", "systemroot", "systemdrive",
+             "windir", "temp", "tmp", "localappdata", "appdata"}
+    env = {k: v for k, v in os.environ.items() if k.casefold() in allow}
     env.update(OPENBLAS_NUM_THREADS="1", OMP_NUM_THREADS="1", VECLIB_MAXIMUM_THREADS="1")
     with SLOT:
         try:
             p = subprocess.run(
-                [str(base if base.exists() else sys.executable), "-EPB", __file__],
+                [str(base if base.exists() else sys.executable), "-EPB", "-X", "utf8", __file__],
                 input=json.dumps([query, limit]),
-                text=True,
+                encoding="utf-8",
                 capture_output=True,
                 timeout=22,
                 env=env,

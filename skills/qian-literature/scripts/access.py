@@ -63,8 +63,13 @@ JSON.stringify(ids);
 
 
 def discover():
+    if sys.platform == "win32":
+        from win_support import browsers
+
+        found = set(browsers())
+        return found, "" if found else "未检测到支持的浏览器。可以继续使用系统默认浏览器。"
     if sys.platform != "darwin":
-        return set(), "指定浏览器目前支持 macOS。可以继续用当前浏览器打开网站。"
+        return set(), "指定浏览器支持 Windows 和 macOS。可以继续用当前浏览器打开网站。"
     try:
         raw = subprocess.run(
             ["/usr/bin/osascript", "-l", "JavaScript", "-e", SCAN],
@@ -85,7 +90,7 @@ def discover():
 def load_settings(path):
     """Embedding and institutional entry points belong to the local installation."""
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
+        data = json.loads(path.read_text(encoding="utf-8-sig"))
     except (OSError, ValueError):
         data = {}
     if not isinstance(data, dict):
@@ -183,6 +188,18 @@ def target(db, entries, data, port):
 
 
 def launch(browser, url):
+    if sys.platform == "win32" and browser != "default":
+        from win_support import browsers
+
+        path = browsers().get(browser)
+        if not path:
+            raise ValueError("该浏览器已不可用，请重新检测。")
+        try:
+            subprocess.Popen([str(path), url], stdin=subprocess.DEVNULL,
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except OSError as error:
+            raise ValueError("系统未能打开该浏览器，请重新检测或改用默认浏览器。") from error
+        return
     if sys.platform != "darwin":
         if browser == "default" and webbrowser.open_new_tab(url):
             return

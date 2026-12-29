@@ -42,7 +42,7 @@ class SearchSession(requests.Session):
         super().__init__()
         self.source = source
         self.headers.update(
-            {"User-Agent": "qian-literature/0.7.1 (paper-search-mcp)", "Accept": "application/json"}
+            {"User-Agent": "qian-literature/0.8.0 (paper-search-mcp)", "Accept": "application/json"}
         )
         self.http = []
         self.rows = None

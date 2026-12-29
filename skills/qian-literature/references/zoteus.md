@@ -38,13 +38,15 @@ store("joint-library", local)
 text([local.status, local.items.map(r => r.title)])
 ```
 
-读过命中项后，选取能回答问题的公开术语。索引可能只做关键词匹配。索引结果明显偏离时，用较短题名、作者、DOI 或中文关键词补查实时库，取 `zotero_get_item` 返回的父条目。只将示例里的书目信息送到本机，勿拼接未经转义的内容。下例在同一会话中读取上一步的结果。
+读过命中项后，选取能回答问题的公开术语。索引可能只做关键词匹配。索引结果明显偏离时，用较短题名、作者、DOI 或中文关键词补查实时库，取 `zotero_get_item` 返回的父条目。只将示例里的书目信息送到本机，勿拼接未经转义的内容。下例适用于 macOS，在同一会话中读取上一步的结果。Windows 上使用 SKILL.md 所示的 PowerShell 路径与调用方式，通过本机标准输入将 UTF-8 编码的 JSON 传给 `search.py` 并加 `--zotero-stdin`。不要把题录拼入远程请求。
 
 ```js
 function searchCommand(phrase, zotero, options = []) {
   const quote = s => "'" + String(s).replaceAll("'", "'\\''") + "'"
   const args = [phrase, "--zotero-stdin", ...options].map(quote).join(" ")
-  return 'skill=$(cd -P "$HOME/.codex/skills/qian-literature" && pwd) && ' +
+  return 'entry="$HOME/.agents/skills/qian-literature/installation.txt"; ' +
+    'if [ -f "$entry" ]; then skill="$(cat "$entry")/skills/qian-literature"; ' +
+    'else skill=$(cd -P "$HOME/.codex/skills/qian-literature" && pwd); fi && ' +
     "printf '%s' " + quote(JSON.stringify(zotero)) +
     ' | "$skill/../../.venv/bin/python" -B "$skill/scripts/search.py" ' + args
 }
