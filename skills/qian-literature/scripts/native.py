@@ -19,7 +19,7 @@ def dispatch(msg):
         raise ValueError
     with closing(shelf.database()) as db, db:
         access.prepare(db)
-        db.execute("BEGIN" if op == "config" else "BEGIN IMMEDIATE")
+        db.execute("BEGIN IMMEDIATE")
         if db.execute("SELECT 1 FROM disabled_browsers WHERE browser='chrome'").fetchone():
             return dict(ok=False, reason="disabled")
         version = access.revision(db)
@@ -29,7 +29,7 @@ def dispatch(msg):
             return dict(
                 ok=True,
                 revision=version,
-                document=signals.document_id(),
+                document=signals.document_id(db),
                 aliases=signals.aliases(shelf.HOME / "desk.json"),
             )
         if type(msg.get("revision")) is not int or msg["revision"] != version:

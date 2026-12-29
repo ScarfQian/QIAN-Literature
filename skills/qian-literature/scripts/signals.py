@@ -39,15 +39,26 @@ def prepare(db):
     # Only the latest document can update its observations after a newer page was seen.
     db.execute("""CREATE TABLE IF NOT EXISTS sd_latest (
         id INTEGER PRIMARY KEY CHECK(id=1), document INTEGER, seen INTEGER)""")
+    # Issuing a number to a background tab must not change the last visible observation.
+    db.execute("""CREATE TABLE IF NOT EXISTS sd_sequence (
+        id INTEGER PRIMARY KEY CHECK(id=1), issued INTEGER NOT NULL)""")
 
 
 def clear(db):
     db.execute("DELETE FROM sd_signals")
-    db.execute("INSERT OR REPLACE INTO sd_latest VALUES (1,?,0)", (document_id(),))
+    db.execute("INSERT OR REPLACE INTO sd_latest VALUES (1,?,0)", (document_id(db),))
 
 
-def document_id():
-    return time.time_ns() // 1000
+def document_id(db):
+    # The native host starts afresh per message. Serialize across processes even when
+    # Windows repeats a clock tick. Seed from the previous edition's last observation.
+    db.execute(
+        """INSERT INTO sd_sequence (id,issued)
+           VALUES (1, max(?, coalesce((SELECT document+1 FROM sd_latest WHERE id=1),1)))
+           ON CONFLICT(id) DO UPDATE SET issued=max(issued+1, excluded.issued)""",
+        (time.time_ns() // 1000,),
+    )
+    return db.execute("SELECT issued FROM sd_sequence WHERE id=1").fetchone()[0]
 
 
 def read(db, revision, disabled, code=""):
@@ -84,6 +95,9 @@ def record(db, msg, revision):
     }:
         raise ValueError
     paper, article, oa, document = msg["doi"], msg["article"], msg["oa"], msg["document"]
+    issued = db.execute("SELECT issued FROM sd_sequence WHERE id=1").fetchone()
+    # A page opened by the previous edition may still be active before the first new config.
+    upper = issued[0] if issued else time.time_ns() // 1000
     if (
         msg["page"] not in ("normal", "unrecognized", "verification")
         or (
@@ -99,7 +113,7 @@ def record(db, msg, revision):
         or (paper and not PAPER.fullmatch(paper))
         or (not paper and (article != "unknown" or oa))
         or type(document) is not int
-        or not 0 < document <= document_id()
+        or not 0 < document <= upper
     ):
         raise ValueError
     last = db.execute("SELECT document FROM sd_latest WHERE id=1").fetchone()

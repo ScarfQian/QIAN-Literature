@@ -162,6 +162,23 @@ class SignalTests(unittest.TestCase):
         self.assertEqual("restricted", self.read(PAPER)["article"]["value"])
         self.assertEqual(2, access.handle(dict(op="reset"), {})["revision"])
 
+    def test_stamps_are_unique_with_a_frozen_or_rewound_clock(self):
+        first = self.start["document"]
+        with patch.object(signals.time, "time_ns", return_value=first * 1000) as clock:
+            second = native.dispatch(ASK)["document"]
+            self.assertGreater(second, first)
+            self.assertTrue(self.see(document=second, account="login")["ok"])
+            self.assertEqual("older", self.see()["reason"])
+            clock.return_value -= 20_000_000
+            with closing(shelf.database()) as db, db:
+                signals.clear(db)
+            self.assertEqual("older", self.see(document=second)["reason"])
+            current = native.dispatch(ASK)["document"]
+            self.assertGreater(current, second)
+            self.assertTrue(self.see(document=current)["ok"])
+            with self.assertRaises(ValueError):
+                self.see(document=current + 1)
+
     def test_out_of_order_and_clearing(self):
         newer = native.dispatch(ASK)["document"]
         self.see(document=newer, account="login")
