@@ -1,0 +1,55 @@
+name: Windows desktop verification
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  verify:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - name: Fetch the selected public commit and check a Unicode path
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $archive = Join-Path $env:RUNNER_TEMP 'source.zip'
+          $url = "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/archive/$env:GITHUB_SHA.zip"
+          curl.exe --fail --location --silent --show-error --retry 3 "$url" -o "$archive"
+          if ($LASTEXITCODE) { throw 'Cannot download public archive' }
+          $box = Join-Path $env:RUNNER_TEMP '中文 folder'
+          Expand-Archive -LiteralPath $archive -DestinationPath $box
+          $source = (Get-ChildItem -LiteralPath $box -Directory | Select-Object -First 1).FullName
+          if (-not (Test-Path -LiteralPath "$source\install.cmd")) { throw 'No installer at selected commit' }
+          Set-Location -LiteralPath $source
+          $py = Get-ChildItem "$env:RUNNER_TOOL_CACHE\Python\3.12.*\x64\python.exe" | Select-Object -Last 1
+          if (-not $py) { throw 'Missing Python 3.12 in runner tool cache' }
+          $env:PATH = "$($py.DirectoryName);$env:PATH"
+          $env:PYTHONUTF8 = '1'
+          $env:PIP_DISABLE_PIP_VERSION_CHECK = '1'
+          .\install.cmd --codex
+          if ($LASTEXITCODE) { throw 'First installation failed' }
+          $data = Join-Path $env:LOCALAPPDATA 'qian-literature'
+          New-Item -ItemType Directory -Path $data -Force | Out-Null
+          Copy-Item -LiteralPath .\desk.example.json -Destination "$data\desk.json"
+          .\install.cmd --codex
+          if ($LASTEXITCODE) { throw 'Repeated installation failed' }
+          .\install.cmd --check --codex
+          if ($LASTEXITCODE) { throw 'Inspection failed' }
+          if ((Get-Content -Raw "$data\desk.json") -cne (Get-Content -Raw .\desk.example.json)) { throw 'Settings changed' }
+          "APP_DIR=$source" >> $env:GITHUB_ENV
+
+      - name: Test user skill discovery, launcher, browser integration and local native messages
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Set-Location -LiteralPath $env:APP_DIR
+          $tools = Join-Path $env:RUNNER_TEMP 'tools'
+          npm.cmd install --prefix "$tools" --ignore-scripts --no-audit --no-fund --no-save playwright-core@1.55.0 @openai/codex@0.180.0
+          if ($LASTEXITCODE) { throw 'Cannot install test-only clients' }
+          $env:NODE_PATH = Join-Path $tools 'node_modules'
+          $env:BROWSER_BIN = Join-Path $env:ProgramFiles 'Google\Chrome\Application\chrome.exe'
+          node tests/extension.cjs
+          if ($LASTEXITCODE) { throw 'Extension tests failed' }
+          .\.venv\Scripts\python.exe -B -X utf8 tests/windows_desktop.py
+          if ($LASTEXITCODE) { throw 'Windows desktop checks failed' }
