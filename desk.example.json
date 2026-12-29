@@ -1,0 +1,11 @@
+{
+  "institution": "Example University",
+  "institution_aliases": [
+    "Example University",
+    "示例大学"
+  ],
+  "library": "https://library.example.org/",
+  "campus": "https://library.example.org/remote",
+  "vpn": "https://vpn.example.org/",
+  "example": ""
+}

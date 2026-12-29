@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QIAN · 文献工作台</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/desk.css">
+<link rel="stylesheet" href="/access.css">
+<script src="/access.js" defer></script>
+<script src="/desk.js" defer></script>
+</head>
+<body>
+<header><div class="wrap top">
+  <div class="brand"><svg viewBox="0 0 40 40" width="38" height="38" aria-hidden="true">
+    <rect width="40" height="40" rx="12" fill="#244eaa"/>
+    <path d="M8 10c4 0 8 1 11 3.5v17C16 28 12 27 8 27ZM32 10c-4 0-8 1-11 3.5v17C24 28 28 27 32 27Z" fill="#fff"/>
+    <path d="M25 11.9V21l2.3-2 2.3 1.4V10.5Z" fill="#64c8bf"/>
+  </svg><b>QIAN</b><span>文献工作台</span></div>
+  <nav aria-label="工作区">
+    <button data-tab="find" class="on"><i data-icon="search"></i>文献检索</button>
+    <button data-tab="saved"><i data-icon="bookmark"></i>阅读收藏<span id="count"></span></button>
+    <button data-tab="board" hidden><i data-icon="send"></i>投稿进度</button>
+    <button data-tab="access"><i data-icon="user"></i>账号与访问</button>
+  </nav>
+  <button class="plain" data-act="access"><i data-icon="building"></i>机构访问<span id="net"></span></button>
+</div></header>
+<main class="wrap">
+  <section id="find">
+    <form id="form" class="finder">
+      <div class="searchbox">
+        <i data-icon="search"></i><input id="q" type="search" maxlength="450" placeholder="输入研究主题、论文题名或 DOI" aria-label="检索词" required autocomplete="off">
+        <select id="mode" aria-label="检索范围"><option value="local">只查本机</option><option value="joint">联合检索</option><option value="online">只查公开库</option></select>
+        <button class="primary" type="submit" id="search">检索 <i data-icon="enter"></i></button>
+      </div>
+      <div class="findtools">
+        <button type="button" class="plain" data-act="options" aria-expanded="false"><i data-icon="filter"></i>检索设置</button>
+        <button type="button" class="plain" data-act="import"><i data-icon="import"></i>导入题录</button>
+        <div class="external"><span>官网检索</span><a id="scholar" target="_blank" rel="noreferrer">Google Scholar ↗</a><a id="cnki" target="_blank" rel="noreferrer">知网 ↗</a><a id="wanfang" target="_blank" rel="noreferrer">万方 ↗</a><button type="button" class="plain" data-act="copyq" title="复制检索词" aria-label="复制检索词"><i data-icon="copy"></i></button></div>
+      </div>
+      <div id="options" hidden>
+        <fieldset id="providers"><legend>公开检索源</legend>
+          <label><input type="checkbox" name="source" value="openalex" checked>OpenAlex</label>
+          <label><input type="checkbox" name="source" value="crossref" checked>Crossref</label>
+          <label><input type="checkbox" name="source" value="europepmc" checked>Europe PMC</label>
+        </fieldset>
+        <label>每库条数 <select id="limit"><option>5</option><option selected>8</option><option>15</option><option>20</option></select></label>
+        <label class="wide">Europe PMC 独立检索式<input id="epmc" maxlength="450" placeholder="可选，如 TITLE:sleep AND TITLE:health"></label>
+      </div>
+      <small id="notice" hidden>联查只对所选公开库提交检索词。官网链接需单独打开，知网可使用右侧复制按钮粘贴关键词。</small>
+    </form>
+  </section>
+  <section id="shelf" hidden><div class="row">
+    <h1>阅读收藏</h1><button data-act="export"><i data-icon="export"></i>导出 RIS</button></div>
+    <div class="row toolbar"><div id="stages"></div><input id="filter" type="search" placeholder="搜索题名、作者或笔记" aria-label="搜索收藏"></div>
+  </section>
+  <section id="board" hidden></section>
+  <section id="accounts" hidden aria-labelledby="access-title">
+    <div class="row access-head">
+      <div><h1 id="access-title">账号与访问</h1><p class="caption">在原浏览器登录。工作台分别显示个人账号、机构识别和单篇访问情况。</p></div>
+      <div class="tools"><button id="rescan"><i data-icon="refresh"></i>重新检测</button><button id="network"><i data-icon="wifi"></i>我已切网</button></div>
+    </div>
+    <div class="browser-strip">
+      <div class="row"><h2>本机浏览器 <small id="available"></small></h2><span class="caption">新发现的浏览器默认启用，不更改系统默认设置。</span></div>
+      <div id="browsers"></div>
+      <p id="browser-warning" role="status" hidden></p>
+      <section id="pilot" aria-label="ScienceDirect 访问检测" aria-live="polite" hidden></section>
+    </div>
+    <div class="platforms">
+      <div class="row toolbar">
+        <div id="site-groups" aria-label="筛选网站"></div>
+        <div class="site-tools"><input type="search" id="site-search" aria-label="搜索网站" placeholder="搜索网站"><button class="primary" id="add-site"><i data-icon="plus"></i>添加网站</button></div>
+      </div>
+      <p class="caption" id="access-hint" aria-live="polite"></p>
+      <div id="matrix"></div>
+    </div>
+  </section>
+  <section class="work" id="work">
+    <div class="left">
+      <div class="row headline"><h1 id="heading">检索结果</h1><div class="tools">
+        <select id="scope" aria-label="筛选来源"></select>
+        <button class="plain" id="report" data-act="report" title="查看来源、实际检索式和耗时"><i data-icon="info"></i>来源</button>
+      </div></div>
+      <div id="stats" aria-live="polite"></div><div id="results"></div>
+    </div>
+    <aside id="view" aria-label="文献详情"></aside>
+  </section>
+  <footer><span>QIAN &nbsp; / &nbsp; 文献工作台 &nbsp; 0.7.1</span><span id="date"></span><button class="plain" data-act="help">使用说明</button></footer>
+</main>
+<dialog id="modal"><div class="row"><h2 id="topic"></h2><button class="plain" aria-label="关闭" data-act="dismiss"><i data-icon="close"></i></button></div><div id="dialog-body"></div></dialog>
+<div id="toast" role="status" hidden></div>
+</body></html>

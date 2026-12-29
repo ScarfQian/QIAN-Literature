@@ -1,0 +1,4 @@
+interface:
+  display_name: "联合文献检索"
+  short_description: "打开文献工作台，联查 Zotero 与公开数据库，核实原文和引文"
+  default_prompt: "用 $qian-literature 联合检索这个研究问题，列出匹配文献、来源和可核实的原文依据。"

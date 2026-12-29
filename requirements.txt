@@ -1,0 +1,12 @@
+# Only the three search adapters are imported. Install with uv pip install --no-deps.
+paper-search-mcp @ https://github.com/openags/paper-search-mcp/archive/cab1b5cc276a0cd004a0044003926a6440088049.tar.gz
+requests==2.32.5
+certifi==2026.11.20
+charset-normalizer==3.5.3
+idna==3.22
+urllib3==2.8.1
+pysocks==1.7.1
+pypdf==6.7.3
+rispy==0.10.0
+bibtexparser==1.4.3
+pyparsing==3.2.5

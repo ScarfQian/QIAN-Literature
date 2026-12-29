@@ -1,0 +1,14 @@
+[
+  {
+    "id": "sample-01",
+    "title": "Urban green space and public health",
+    "venue": "Example Journal",
+    "status": "Under Review"
+  },
+  {
+    "id": "sample-02",
+    "title": "Learning with open educational resources",
+    "status": "Pending Submit",
+    "day": "2026-01-15"
+  }
+]
